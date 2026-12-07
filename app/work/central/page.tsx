@@ -17,6 +17,18 @@ export const metadata: Metadata = {
   description: "Case study: a multi-tenant church operating system used weekly at Pitt and CMU.",
 };
 
+/** Real screens from the live demo ministry (fake members), captured from joincentral.app. */
+const SHOT_ROWS = [
+  [
+    { src: "/central/home.webp", w: 1600, h: 1000, caption: "Home · what's next, and the chats waiting on you", alt: "Central home screen: a featured Winter Retreat announcement above the user's unread chats." },
+    { src: "/central/phone-chat.webp", w: 780, h: 1688, caption: "The same app on iOS", alt: "Central on a phone: a team chat where members coordinate retreat carpools." },
+  ],
+  [
+    { src: "/central/roles.webp", w: 1600, h: 1000, caption: "Event workspace · who owns each part", alt: "Winter Retreat event workspace, Roles tab: roles still needing someone and roles already covered." },
+    { src: "/central/announcements.webp", w: 1600, h: 1000, caption: "Announcements · pinned, then newest", alt: "Central announcements page with a pinned welcome post and event cards members can RSVP to." },
+  ],
+];
+
 const PANELS: Panel[] = [
   { node: <CentralArchitecture />, caption: "fig. architecture" },
   { node: <CentralPolicyCode />, caption: "real code · row-level security policy" },
@@ -69,6 +81,22 @@ export default function CentralPage() {
           <div><dt>Users</dt><dd>Weekly, Pitt and CMU</dd></div>
           <div><dt>Live</dt><dd><a href="https://joincentral.app" target="_blank" rel="noopener noreferrer">joincentral.app ↗</a></dd></div>
         </dl>
+        <div className="shots">
+          {SHOT_ROWS.map((row, i) => (
+            <div key={i} className={`row ${i === 0 ? "with-phone" : "pair"}`}>
+              {row.map((s) => (
+                <figure key={s.src}>
+                  <a href={s.src} target="_blank" rel="noopener noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized webp, no optimizer needed */}
+                    <img src={s.src} alt={s.alt} width={s.w} height={s.h} />
+                  </a>
+                  <figcaption>{s.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="reel-label">Or watch the full demo reel</p>
         <ViewTransition name="shot-central" share="morph">
           <Screen src={RECORDINGS.central?.full} poster={RECORDINGS.central?.poster} label="Central demo reel" wide still controls />
         </ViewTransition>
@@ -109,13 +137,63 @@ export default function CentralPage() {
       </section>
 
       <section className="section">
+        <h2>Under load</h2>
+        <div className="body">
+          <p>
+            Before launch, the app froze during a test meeting with only a few leaders logged in. Before a whole ministry
+            opened it at once, I wanted proof that chat would hold.
+          </p>
+          <p>
+            I wrote a load-test harness that signs in a fleet of test accounts, holds their realtime connections
+            open, and sends numbered messages into one large group chat so every gap shows up. Against production,
+            with <b>160 concurrent clients</b>: <b>3,680 of 3,680 messages delivered, none lost</b>, 320 channel
+            joins with no failures, and the database peaked at 23 of its 60 connections.
+          </p>
+          <p>
+            The first runs looked like failures: requests stalled for 90 seconds while the database sat idle.
+            The bottleneck was my home router carrying 160 connections from one IP, plus Node&apos;s 4-thread DNS
+            pool. Real users arrive from different networks, so the fix belonged in the test rig, not the app.
+          </p>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2>How I build it</h2>
+        <div className="body wide">
+          <p>
+            I build Central with Claude Code, set up so my time goes to decisions and review instead of typing.
+            The setup lives in the repo, so every session starts with the same rules.
+          </p>
+          <div className="cards">
+            <div className="card">
+              <span className="label">Parallel sessions</span>
+              <p>Three fixed worktree slots, each with its own branch and dev server port, so up to three features move at once without stepping on each other.</p>
+            </div>
+            <div className="card">
+              <span className="label">Specialist agents</span>
+              <p>A read-only explorer scouts unfamiliar code, an engineer is the only agent allowed to write, a tester clicks through the changed flow in Playwright, and a security reviewer must sign off on anything that touches tables, policies, or auth.</p>
+            </div>
+            <div className="card">
+              <span className="label">Hooks</span>
+              <p>Guardrails the agent can&apos;t talk its way past: lint on every file write, no commits or pushes to main, and no destructive git commands, added after one once wiped uncommitted work.</p>
+            </div>
+            <div className="card">
+              <span className="label">Review before merge</span>
+              <p>Nothing reaches main until I&apos;ve reviewed it and typed the ship command myself, which merges through a pull request only after a clean build. Repeat mistakes become lint rules and CI checks.</p>
+            </div>
+          </div>
+          <p>
+            So far that&apos;s <b>471 merged pull requests</b>, with <b>127 Playwright end-to-end specs</b> guarding the
+            flows people use every week.
+          </p>
+        </div>
+      </section>
+
+      <section className="section">
         <h2>Results</h2>
         <div className="body">
           <p>People use Central every week across Pitt and CMU, and <b>4 ministries</b> run on it as separate tenants.</p>
-          <p>
-            Behind that: <b>395 merged pull requests</b> since March 2026, <b>121 Playwright end-to-end specs</b>{" "}guarding the
-            flows people use every week, and one codebase that ships to the web, iOS, and Android.
-          </p>
+          <p>One codebase ships to the web, iOS, and Android.</p>
         </div>
       </section>
 
