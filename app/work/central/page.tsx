@@ -54,6 +54,12 @@ const STEPS: Step[] = [
   },
 ];
 
+const SHOTS = [
+  { src: "/screens/central-home.webp", alt: "Central home screen on a phone, featuring the Winter Retreat sign-up announcement", caption: "Home · what's next for everyone" },
+  { src: "/screens/central-ack.webp", alt: "An announcement a member has acknowledged, so leaders can see who read it", caption: "Announcements · leaders see who read it" },
+  { src: "/screens/central-chat.webp", alt: "The Winter Retreat planning chat, with leaders coordinating carpools and worship", caption: "Chat · real-time, per team and event" },
+];
+
 export default function CentralPage() {
   return (
     <div className="cs">
@@ -69,6 +75,15 @@ export default function CentralPage() {
           <div><dt>Users</dt><dd>Weekly, Pitt and CMU</dd></div>
           <div><dt>Live</dt><dd><a href="https://joincentral.app" target="_blank" rel="noopener noreferrer">joincentral.app ↗</a></dd></div>
         </dl>
+        <div className="shots">
+          {SHOTS.map((shot) => (
+            <figure key={shot.src}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- static webp, already sized */}
+              <img src={shot.src} alt={shot.alt} width={388} height={824} loading="eager" />
+              <figcaption>{shot.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
         <ViewTransition name="shot-central" share="morph">
           <Screen src={RECORDINGS.central?.full} poster={RECORDINGS.central?.poster} label="Central demo reel" wide still controls />
         </ViewTransition>
@@ -109,11 +124,57 @@ export default function CentralPage() {
       </section>
 
       <section className="section">
+        <h2>Under load</h2>
+        <div className="body">
+          <p>
+            Before opening Central to a 200-person ministry, I wanted proof the chat wouldn&apos;t freeze on a Sunday
+            morning. I wrote a load-test harness that signs in a fleet of real accounts, holds their websockets open
+            against production, and sends numbered messages so every lost or late one shows up.
+          </p>
+          <p>
+            At <b>160 concurrent live clients</b>, all <b>3,680 of 3,680 messages arrived, zero lost</b>. Channel joins
+            went 320 for 320 with a p95 of 523&nbsp;ms, and the database never passed 23 of its 60 connections.
+          </p>
+          <p>
+            The run also caught a bug in the test itself: request times looked like 5 seconds until I traced it to
+            Node&apos;s 4-thread DNS pool queueing lookups on the test machine. With that fixed, the same probe read
+            301&nbsp;ms. The harness now sets the pool size itself, so the mistake can&apos;t come back.
+          </p>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2>How I build it</h2>
+        <div className="body">
+          <p>
+            I build Central with Claude Code, set up like a small team rather than a chat window. Several sessions
+            run in parallel, each in its own git worktree and dev server so they never collide. Inside a session,
+            specialist agents split the work: one writes the code, a tester runs the build and clicks through the
+            changed flow in Playwright, and a database reviewer has to sign off on any change to security policies,
+            once on the SQL and again against the live database.
+          </p>
+          <p>
+            The guardrails are code, not reminders. Hooks block commits to main and destructive git commands, and lint
+            every file as it&apos;s written. One verify script gates every change on the build, lint, lockfile parity,
+            and custom checks like &ldquo;no hard-coded colors.&rdquo; Every pull request is sorted into a risk lane by
+            which files it touches: tests and docs merge themselves once CI is green, while anything touching data,
+            permissions, or sign-in waits for my review. An agent can&apos;t loosen its own rules, because changing
+            them is itself the highest-risk lane.
+          </p>
+          <p>
+            Scheduled agents handle upkeep: a daily cleanup pass, a weekday bug fixer, a feature scout, and a weekly
+            design-consistency sweep, each reporting back for a yes or no. My time goes to direction and taste. That
+            is how one person merged <b>470+ pull requests</b> since March.
+          </p>
+        </div>
+      </section>
+
+      <section className="section">
         <h2>Results</h2>
         <div className="body">
           <p>People use Central every week across Pitt and CMU, and <b>4 ministries</b> run on it as separate tenants.</p>
           <p>
-            Behind that: <b>395 merged pull requests</b> since March 2026, <b>121 Playwright end-to-end specs</b>{" "}guarding the
+            Behind that: <b>470+ merged pull requests</b> since March 2026, <b>127 Playwright end-to-end specs</b>{" "}guarding the
             flows people use every week, and one codebase that ships to the web, iOS, and Android.
           </p>
         </div>
